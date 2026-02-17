@@ -8,11 +8,11 @@ The system follows a **Producer-Consumer** architecture using the **Fan-Out** pa
 
 ```mermaid
 graph LR
-    Source[File Source] -->|Reads Line by Line| Buffer[BlockingQueue]
-    Buffer -->|Pulls| Engine[FanOutEngine]
-    Engine -->|Virtual Thread| RestSink[REST Sink (JSON)]
-    Engine -->|Virtual Thread| GrpcSink[gRPC Sink (Protobuf)]
-    Engine -->|Virtual Thread| DbSink[DB Sink (Avro)]
+    Source["File Source"] -->|Reads Line by Line| Buffer["BlockingQueue"]
+    Buffer -->|Pulls| Engine["FanOutEngine"]
+    Engine -->|Virtual Thread| RestSink["REST Sink (JSON)"]
+    Engine -->|Virtual Thread| GrpcSink["gRPC Sink (Protobuf)"]
+    Engine -->|Virtual Thread| DbSink["DB Sink (Avro)"]
     
     subgraph FanOut Logic
     RestSink -->|Rate Limit + Retry| ExternalAPI
