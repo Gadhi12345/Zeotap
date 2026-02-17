@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fan-Out Engine | Real-Time Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0B0E14;
+            color: #E2E8F0;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #6366F1, #A855F7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col p-6">
+    <header class="flex justify-between items-center mb-8 glass p-4 rounded-xl">
+        <div>
+            <h1 class="text-3xl font-bold gradient-text">Fan-Out Engine</h1>
+            <p class="text-gray-400 text-sm">High-Throughput Distribution System</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="flex items-center gap-2 text-green-400 text-sm font-semibold">
+                <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> SYSTEM ONLINE
+            </span>
+            <span class="text-xs text-slate-500">v1.0.0</span>
+        </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Stats Cards -->
+        <div class="glass p-6 rounded-2xl border-l-4 border-indigo-500">
+            <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider">Total Processed</h3>
+            <div class="text-4xl font-bold mt-2" id="processed">0</div>
+        </div>
+        <div class="glass p-6 rounded-2xl border-l-4 border-purple-500">
+            <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider">Throughput</h3>
+            <div class="flex items-baseline gap-1 mt-2">
+                <span class="text-4xl font-bold" id="throughput">0</span>
+                <span class="text-sm text-slate-500">rec/sec</span>
+            </div>
+        </div>
+        <div class="glass p-6 rounded-2xl border-l-4 border-cyan-500">
+            <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider">Buffer Load</h3>
+            <div class="text-4xl font-bold mt-2" id="buffer">0</div>
+        </div>
+        <div class="glass p-6 rounded-2xl border-l-4 border-emerald-500">
+            <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider">Uptime</h3>
+            <div class="flex items-baseline gap-1 mt-2">
+                <span class="text-4xl font-bold" id="uptime">0</span>
+                <span class="text-sm text-slate-500">s</span>
+            </div>
+        </div>
+
+        <!-- Charts Area -->
+        <div class="col-span-1 lg:col-span-3 glass p-6 rounded-2xl">
+            <h3 class="text-lg font-semibold mb-4 text-slate-200">Throughput Velocity</h3>
+            <div class="h-64">
+                <canvas id="throughputChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="col-span-1 glass p-6 rounded-2xl flex flex-col gap-4">
+            <h3 class="text-lg font-semibold text-slate-200">Control Panel</h3>
+            <button onclick="ingestRandom()"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition-all active:scale-95 shadow-lg shadow-indigo-500/30 flex items-center justify-center gap-2">
+                <span>⚡ Ingest Record</span>
+            </button>
+            <button onclick="ingestBatch()"
+                class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl transition-all active:scale-95">
+                <span>📦 Ingest Batch (100)</span>
+            </button>
+            <div class="mt-auto pt-4 border-t border-slate-700">
+                <p class="text-xs text-slate-400 mb-2">Backend Status (Port 8090)</p>
+                <div id="connection-status"
+                    class="text-xs font-mono text-red-400 bg-red-900/20 p-2 rounded transition-colors">
+                    🔴 Offline
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Logs -->
+    <section class="glass rounded-xl p-4 flex-1 flex flex-col min-h-[200px]">
+        <h3 class="text-sm font-semibold text-slate-400 mb-2">System Logs</h3>
+        <div id="log" class="font-mono text-xs text-slate-300 overflow-y-auto h-48 flex flex-col-reverse gap-1 pr-2">
+            <!-- Logs go here -->
+        </div>
+    </section>
+
+    <script>
+        // Chart Setup
+        const ctx = document.getElementById('throughputChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Records / Sec',
+                    data: [],
+                    borderColor: '#818cf8',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: false },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                },
+                animation: false
+            }
+        });
+
+        const maxPoints = 50;
+
+        function updateStats() {
+            const statusEl = document.getElementById('connection-status');
+
+            fetch('/api/stats')
+                .then(res => res.json())
+                .then(data => {
+                    // Update Status to Online
+                    if (statusEl) {
+                        statusEl.innerHTML = "🟢 Connected";
+                        statusEl.className = "text-xs font-mono text-green-400 bg-green-900/20 p-2 rounded transition-colors";
+                    }
+
+                    document.getElementById('processed').innerText = data.processed.toLocaleString();
+                    document.getElementById('throughput').innerText = data.throughput.toLocaleString();
+                    document.getElementById('buffer').innerText = data.bufferSize.toLocaleString();
+                    document.getElementById('uptime').innerText = data.uptime;
+
+                    // Update Chart
+                    const now = new Date().toLocaleTimeString();
+                    if (chart.data.labels.length > maxPoints) {
+                        chart.data.labels.shift();
+                        chart.data.datasets[0].data.shift();
+                    }
+                    chart.data.labels.push(now);
+                    chart.data.datasets[0].data.push(data.throughput);
+                    chart.update();
+                })
+                .catch(err => {
+                    console.error("Backend offline?", err);
+                    if (statusEl) {
+                        statusEl.innerHTML = "🔴 Reconnecting...";
+                        statusEl.className = "text-xs font-mono text-red-400 bg-red-900/20 p-2 rounded transition-colors";
+                    }
+                });
+        }
+
+        function log(msg) {
+            const el = document.getElementById('log');
+            const div = document.createElement('div');
+            div.className = "border-b border-slate-700/50 pb-1";
+            div.innerHTML = `<span class="text-slate-500">[${new Date().toLocaleTimeString()}]</span> <span class="text-indigo-400">INFO</span> ${msg}`;
+            el.prepend(div);
+            if (el.children.length > 50) el.lastChild.remove();
+        }
+
+        function ingestRandom() {
+            const record = { id: Math.floor(Math.random() * 100000), type: "single_click", ts: Date.now() };
+            fetch('/api/ingest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(record)
+            }).then(() => log(`Ingested single record: ID ${record.id}`));
+        }
+
+        function ingestBatch() {
+            log("Ingesting batch of 100 records...");
+            for (let i = 0; i < 100; i++) {
+                ingestRandom();
+            }
+        }
+
+        setInterval(updateStats, 1000);
+        updateStats();
+        log("Dashboard initialized. Connecting to backend...");
+    </script>
+</body>
+
+</html>

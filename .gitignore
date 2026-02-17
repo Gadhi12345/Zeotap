@@ -1,0 +1,11 @@
+tools/
+target/
+*.log
+.idea/
+*.iml
+*.class
+.DS_Store
+*.bat
+!run_project.bat
+!Final_Launch.bat
+!Emergency_Start.bat

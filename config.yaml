@@ -1,0 +1,19 @@
+sourceFile: "sample.jsonl"
+sinks:
+  - name: "RestSink-1"
+    type: "REST"
+    format: "JSON"
+    rateLimit: 50
+    endpoint: "http://api.example.com/v1/events"
+
+  - name: "GrpcSink-1"
+    type: "GRPC"
+    format: "PROTOBUF"
+    rateLimit: 100
+    endpoint: "grpc://service.example.com:9090"
+
+  - name: "XmlQueueSink"
+    type: "REST" # Simulating MQ via REST for now
+    format: "XML"
+    rateLimit: 20
+    endpoint: "mq://topic/events"
